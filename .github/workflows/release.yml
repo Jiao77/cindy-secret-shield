@@ -1,0 +1,56 @@
+name: Build and Release Cindy Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run unit tests
+        run: node --test tests/*.test.mjs
+
+      - name: Package .cindy archive
+        id: pkg
+        run: |
+          ID=$(node -e "console.log(JSON.parse(require('fs').readFileSync('ghost.json','utf8')).id)")
+          VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('ghost.json','utf8')).version)")
+          ARCHIVE="${ID}-${VER}.cindy"
+          zip -r "$ARCHIVE" \
+            ghost.json \
+            main.js \
+            panel.html panel.css panel.js \
+            settings.html settings.css settings.js \
+            assets \
+            intro \
+            locales \
+            node \
+            shared
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCHIVE: ${{ steps.pkg.outputs.archive }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ARCHIVE" --clobber
+          else
+            NOTES=$(node -e "console.log(JSON.parse(require('fs').readFileSync('ghost.json','utf8')).releaseNotes || 'Release ' + process.env.TAG)")
+            gh release create "$TAG" "$ARCHIVE" --title "$TAG" --notes "$NOTES"
+          fi
