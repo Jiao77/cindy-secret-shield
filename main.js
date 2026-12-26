@@ -245,6 +245,7 @@
         category: 'secrets',
         kind: 'PRIVATE_KEY',
         priority: 100,
+        markers: ['PRIVATE KEY'],
         re: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]+?-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g
       },
       // 2. Well-known API Keys & Tokens
@@ -253,6 +254,7 @@
         category: 'secrets',
         kind: 'API_KEY',
         priority: 95,
+        markers: ['sk-'],
         re: /\b(sk-(?:ant-|proj-|or-|svcacct-|admin-)?[A-Za-z0-9_-]{20,})\b/g,
         group: 1,
         validate: notASlug
@@ -262,6 +264,7 @@
         category: 'secrets',
         kind: 'API_KEY',
         priority: 95,
+        markers: ['gh', 'github_pat_', 'glpat-'],
         re: /\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,})\b/g,
         group: 1
       },
@@ -270,6 +273,7 @@
         category: 'secrets',
         kind: 'API_KEY',
         priority: 95,
+        markers: ['AIza'],
         re: /\b(AIza[0-9A-Za-z_-]{35})\b/g,
         group: 1
       },
@@ -278,6 +282,7 @@
         category: 'secrets',
         kind: 'TOKEN',
         priority: 95,
+        markers: ['ya29.'],
         re: /\b(ya29\.[A-Za-z0-9_.-]{19,}[A-Za-z0-9_-])\b/g,
         group: 1
       },
@@ -286,6 +291,7 @@
         category: 'secrets',
         kind: 'API_KEY',
         priority: 95,
+        markers: ['AKIA', 'ASIA'],
         re: /\b((?:AKIA|ASIA)[0-9A-Z]{16})\b/g,
         group: 1
       },
@@ -294,6 +300,7 @@
         category: 'secrets',
         kind: 'API_KEY',
         priority: 95,
+        markers: ['xox', '_live_', 'hf_', 'gsk_', 'xai-', 'npm_', 'pypi-', 'dop_v1_', 'SG.', 'cf', 'ark-', 'mgs_'],
         re: /\b(xox[abposr]-[0-9A-Za-z-]{10,}|(?:sk|rk)_live_[0-9A-Za-z]{20,}|hf_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{40,}|npm_[A-Za-z0-9]{36}|pypi-[A-Za-z0-9_-]{50,}|dop_v1_[a-f0-9]{64}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|cf(?:ut|at|k|oat)_[A-Za-z0-9_-]{40,}|ark-[A-Za-z0-9][A-Za-z0-9_-]{15,}|mgs_[a-z2-7]{12}_[A-Za-z0-9_-]{20,})\b/g,
         group: 1
       },
@@ -302,6 +309,7 @@
         category: 'secrets',
         kind: 'TOKEN',
         priority: 90,
+        markers: ['eyJ'],
         re: /\b(eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b/g,
         group: 1
       },
@@ -311,7 +319,8 @@
         category: 'secrets',
         kind: 'PASSWORD',
         priority: 88,
-        re: /[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s:@/?#"'<>]+:([^\s/?#"'<>]{3,})@/g,
+        markers: ['://'],
+        re: /\b[A-Za-z][A-Za-z0-9+.-]{0,15}:\/\/[^\s:@/?#"'<>]{1,128}:([^\s/?#"'<>]{3,128})@/g,
         group: 1,
         validate: function (v) { return !isVariableLike(v); }
       },
@@ -321,6 +330,7 @@
         category: 'secrets',
         kind: 'SECRET',
         priority: 85,
+        markers: [':'],
         re: /(?:authorization|proxy-authorization|x-api-key|x-auth-token|x-access-token)["']?[ \t]*:[ \t]*(?:(?:Bearer|Basic|Token|ApiKey)[ \t]+)?["']?([A-Za-z0-9._~+/=-]{8,})["']?/gi,
         group: 1,
         validate: function (v) { return !isVariableLike(v); }
@@ -330,17 +340,18 @@
         category: 'secrets',
         kind: 'SECRET',
         priority: 84,
+        markers: [':'],
         re: /(?:^|[\s"'])cookie["']?[ \t]*:[ \t]*["']?([^\r\n"'\\]{10,})["']?/gim,
         group: 1,
         validate: function (v) { return v.indexOf('=') !== -1 && !isVariableLike(v); }
       },
-      // 5. Key=Value / Key: Value passwords & secrets (English)
+      // 5. Key=Value / Key: Value passwords & secrets (English, bounded quantifiers to stay O(N))
       {
         id: 'kv-password-en',
         category: 'secrets',
         kind: 'PASSWORD',
         priority: 80,
-        re: /(?:^|[^A-Za-z0-9_-])["'`]?[A-Za-z0-9_.-]*(?:password|passwd|passphrase|db_pass|db_pwd|mysql_pwd|redis_pass|login_pass|user_pass|smtp_pass|root_pass|admin_pass|pwd)["'`]?(?:[ \t]*(?:[:=]|is\b)[ \t]*["'`]?([^\s"'`]{4,128})["'`]?|[ \t]+["'`]([^"'`\r\n]{4,128})["'`])/gi,
+        re: /(?:password|passwd|passphrase|db_pass|db_pwd|mysql_pwd|redis_pass|login_pass|user_pass|smtp_pass|root_pass|admin_pass|\bpwd)["'`]?(?:[ \t]*(?:[:=]|is\b)[ \t]*["'`]?([^\s"'`]{4,128})["'`]?|[ \t]+["'`]([^"'`\r\n]{4,128})["'`])/gi,
         group: -1,
         clean: cleanCapturedSecret,
         validate: function (v) { return !isVariableLike(v); }
@@ -350,7 +361,7 @@
         category: 'secrets',
         kind: 'SECRET',
         priority: 78,
-        re: /(?:^|[^A-Za-z0-9_-])["'`]?[A-Za-z0-9_.-]*(?:api_?key|access_?key|secret_?key|client_?secret|private_?key|auth_?token|access_?token|refresh_?token|bearer_?token|session_?token|signing_?secret|app_?secret|webhook_?secret|secret)["'`]?[ \t]*[:=][ \t]*["'`]?([^\s"'`]{8,256})["'`]?/gi,
+        re: /(?:api_?key|access_?key|secret_?key|client_?secret|private_?key|auth_?token|access_?token|refresh_?token|bearer_?token|session_?token|signing_?secret|app_?secret|webhook_?secret|\bsecret)["'`]?[ \t]*[:=][ \t]*["'`]?([^\s"'`]{8,256})["'`]?/gi,
         group: 1,
         clean: cleanCapturedSecret,
         validate: function (v) { return !isVariableLike(v); }
@@ -626,10 +637,6 @@
       var str = String(text);
       if (!str || str.length < 4) return { text: str, hits: [] };
       if (RETAINED_TOKEN_RE.test(str)) return { text: str, hits: [] };
-      // Skip giant opaque base64 blobs (>64KB without whitespace)
-      if (str.length > 65536 && !/\s/.test(str.slice(0, 256))) {
-        return { text: str, hits: [] };
-      }
 
       var dryRun = Boolean(options && options.dryRun);
       var existingPlaceholders = findExistingPlaceholderRanges(str);
@@ -665,6 +672,16 @@
       var rules = getActiveRules();
       for (var ri = 0; ri < rules.length; ri++) {
         var rule = rules[ri];
+        if (rule.markers && rule.markers.length > 0) {
+          var hasMarker = false;
+          for (var mi = 0; mi < rule.markers.length; mi++) {
+            if (str.indexOf(rule.markers[mi]) !== -1) {
+              hasMarker = true;
+              break;
+            }
+          }
+          if (!hasMarker) continue;
+        }
         rule.re.lastIndex = 0;
         var match;
         var guard = 0;
@@ -800,6 +817,9 @@
           return { value: value, hits: [], changed: false };
         }
         if (value.type === 'base64' && typeof value.data === 'string') {
+          return { value: value, hits: [], changed: false };
+        }
+        if (value.inlineData && typeof value.inlineData === 'object' && typeof value.inlineData.data === 'string' && typeof value.inlineData.mimeType === 'string') {
           return { value: value, hits: [], changed: false };
         }
         var keys = Object.keys(value);
@@ -950,14 +970,45 @@
       return entries;
     }
 
+    function maskTextTwoPass(text, options) {
+      var before = rawToEntry.size;
+      var first = maskText(text, options);
+      if ((options && options.dryRun) || rawToEntry.size === before) {
+        return first;
+      }
+      // Second pass catches earlier or later unlabeled occurrences of newly discovered secrets
+      var second = maskText(first.text, options);
+      if (second.hits.length === 0) return first;
+      return {
+        text: second.text,
+        hits: first.hits.concat(second.hits)
+      };
+    }
+
+    function maskStructuredValueTwoPass(value, options) {
+      var before = rawToEntry.size;
+      var first = maskStructuredValue(value, options, null);
+      if ((options && options.dryRun) || rawToEntry.size === before) {
+        return first;
+      }
+      // Second pass catches earlier or later unlabeled occurrences across the entire request
+      var second = maskStructuredValue(first.value, options, null);
+      if (!second.changed) return first;
+      return {
+        value: second.value,
+        hits: first.hits.concat(second.hits),
+        changed: true
+      };
+    }
+
     return {
       getConfig: function () { return JSON.parse(JSON.stringify(config)); },
       updateConfig: updateConfig,
       registerSecret: registerSecret,
       removePlaceholder: removePlaceholder,
       clearVault: clearVault,
-      maskText: maskText,
-      maskStructuredValue: maskStructuredValue,
+      maskText: maskTextTwoPass,
+      maskStructuredValue: maskStructuredValueTwoPass,
       unmaskText: unmaskText,
       unmaskStructuredValue: unmaskStructuredValue,
       findPlaceholdersInValue: findPlaceholdersInValue,
@@ -1111,7 +1162,7 @@
     var HINT_MARKER = '[Secret Shield]';
     var PLACEHOLDER_HINT =
       '\n\n[Secret Shield] Strings matching {{KIND_xxxxxxxx}} (such as {{PASSWORD_...}}, {{API_KEY_...}}, {{TOKEN_...}}, {{SECRET_...}}, {{CUSTOM_...}}) are local placeholders for sensitive credentials kept on the user\'s machine. ' +
-      'Never guess, modify, or ask the user to repeat the plaintext. Whenever you need to run a shell command or write/edit a file using these credentials, you MUST call Secret Shield\'s run_with_secrets or write_with_secrets tool with the exact placeholder(s) (do not pass placeholders to a plain terminal/file tool, which cannot restore them). Secret Shield restores the real value locally and re-masks the output.';
+      'Never guess, modify, or ask the user to repeat the plaintext. Whenever you need to run a shell command or write/edit a file using these credentials, you MUST call Secret Shield\'s run_with_secrets or write_with_secrets tool (do not pass placeholders to a plain terminal/file tool, which cannot restore them). For run_with_secrets, pass placeholders ONLY inside the "env" object (e.g. env: { "SECRET_PW": "{{PASSWORD_...}}" }) and reference them with double quotes in command (e.g. "$SECRET_PW")—never inline placeholders directly into the command string. Secret Shield restores the real value locally and re-masks the output.';
 
     function appendPlaceholderGuidance(req) {
       if (!req || typeof req !== 'object') return req;
@@ -1387,8 +1438,22 @@
         }
         var timeoutMs = Math.min(120000, Math.max(1000, Number(args.timeout_ms) || 30000));
         var envObj = args.env && typeof args.env === 'object' && !Array.isArray(args.env) ? args.env : undefined;
-        var usedPlaceholders = vault.findPlaceholdersInValue({ command: command, env: envObj });
-        // Pass only placeholders used in this call (least privilege) plus all known pairs for output re-masking
+        // Reject placeholders embedded directly in shell command source to prevent shell injection
+        var cmdPlaceholders = vault.findPlaceholdersInValue(command);
+        if (cmdPlaceholders.length > 0 || Redactor.PLACEHOLDER_RE.test(command)) {
+          Redactor.PLACEHOLDER_RE.lastIndex = 0;
+          await runtimeCindy.send({
+            type: 'tool-result',
+            callId: msg.callId,
+            ok: false,
+            errorCode: 'INVALID_ARGS',
+            message: 'Do not embed Secret Shield placeholders directly in command source (risk of shell injection). Pass placeholders via the "env" object (e.g. env: { "SECRET_PW": "{{PASSWORD_...}}" }) and reference them safely with double quotes in command (e.g. "$SECRET_PW").'
+          });
+          return;
+        }
+        Redactor.PLACEHOLDER_RE.lastIndex = 0;
+        var usedPlaceholders = vault.findPlaceholdersInValue(envObj);
+        // Pass only placeholders used in env for this call (least privilege)
         var allPairs = vault.exportKnownPairsForWorker(null);
         var usedPairs = vault.exportKnownPairsForWorker(usedPlaceholders);
 
@@ -1424,7 +1489,7 @@
         var maskedStderr = vault.maskText(rawRes.stderr || '', { dryRun: false });
         if (usedPlaceholders.length > 0) {
           // Track restore hits in main vault
-          vault.unmaskStructuredValue({ command: command, env: envObj }, true);
+          vault.unmaskStructuredValue(envObj, true);
           stats.toolCallsRestored++;
         }
         var workerMaskHits = Number(rawRes.workerOutputMasked) || 0;
